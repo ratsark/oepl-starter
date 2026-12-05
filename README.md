@@ -41,6 +41,8 @@ how to talk to the AP.
    codes, calendars, RSS and more, with no other computer involved.
 4. **[Going further](docs/going-further.md)**: draw your own pictures, from a
    cloud script, a Raspberry Pi, or Home Assistant.
+5. **[When a tag won't update](docs/troubleshooting.md)**: how to tell a broken
+   tag from a working one, since e-paper makes them look identical.
 
 ## How they're made
 

@@ -28,7 +28,10 @@ Two features let one URL serve several tags:
 - Every request carries an **`X-ESL-MAC`** header with the tag's ID, so a
   server can draw something different for each tag.
 - Requests carry **`If-Modified-Since`**, so a server can answer
-  `304 Not Modified` and the tag won't redraw (saving battery).
+  `304 Not Modified` and the tag won't redraw (saving battery). One sharp
+  edge: the AP only rebuilds a tag's image on a **200**, so if it ends up
+  holding no content for the tag while your picture is unchanged, a faithful
+  304 leaves it stuck. See [troubleshooting.md](troubleshooting.md).
 
 Places to host a picture without running a server:
 
