@@ -41,16 +41,22 @@ lease). mDNS/`.local` isn't supported.
 | Request | What it does |
 |---|---|
 | `GET /sysinfo` | AP status JSON. `ap_version` non-zero means the radio (C6) is alive |
-| `GET /get_db` | All tags as JSON (`tags` array). `?mac=<MAC>` for one tag |
+| `GET /get_db` | All tags as JSON (`tags` array) — but **only the first 9**; later pages are `?pos=9`, `?pos=18`. `?mac=<MAC>` for one tag |
 | `POST /imgupload` (multipart: `mac`, `dither`, `file`) | Show a JPEG on a tag. Default `dither` is 1. Optional `ttl`, `alias`, `rotate`, `lut`, `invert`, `contentmode` (default 24, External image) |
 | `POST /save_cfg` (multipart) | Set a tag's alias, content mode and its config. Send every field the web UI sends (`mac`, `alias`, `contentmode`, `modecfgjson`, `rotate`, `lut`, `invert`), echoing current values for the ones you don't change |
 | `POST /save_apcfg` | AP settings; only fields sent are changed. `timezone` (POSIX TZ string), `alias` (also becomes the AP's network hostname), `channel` |
 | `GET /content_cards.json` | The list of content modes and their parameters (gzip-encoded) |
+| `GET /edit?download=/log.txt` | The AP's own log. Every content fetch appears as `http getImgURL <url>` |
 | `ws://<ap>/ws` | Live log and tag check-ins as JSON messages |
 
 Useful tag fields in `get_db`: `mac`, `alias`, `hwType`, `contentMode`,
-`modecfgjson` (a JSON string), `lastseen`, `nextcheckin`, `pending` (an image is
-queued), `batteryMv`, `RSSI`, `LQI`, `ver` (firmware version). Tag resolution
+`modecfgjson` (a JSON string; carries `#fetched`, when the AP last pulled the
+URL), `lastseen`, `nextcheckin`, `pending` (an image is queued), `hash` (all
+zeros means the AP has **never delivered content** to this tag), `batteryMv`,
+`RSSI`, `LQI`, `ver` (firmware version). When diagnosing, read them in this
+order: `lastseen` (is the tag talking at all?), `#fetched` (is the AP pulling
+your URL?), `hash` (did anything land?). See
+[docs/troubleshooting.md](docs/troubleshooting.md). Tag resolution
 comes from the hardware type: `resources/tagtypes/<hwType as 2-digit hex>.json`
 in the [OEPL repo](https://github.com/OpenEPaperLink/OpenEPaperLink).
 
@@ -87,6 +93,25 @@ forecast** mode only fits a 2.9" tag; don't suggest it for the 6" or 1.6".
 - **Timezone defaults to Central European.** Kits ship that way; if clocks are off, set it (`POST /save_apcfg` with `timezone`).
 - **Tags stick to the AP they first found** and only rescan after losing it
   (or a battery pull).
+- **An interval under three minutes silently becomes an hour.** The AP does
+  `interval *= 60; if (interval < 180) interval = 60 * 60`, so 1 and 2 mean 60.
+  Three is the lowest positive value that means what it says. `-1` bypasses the
+  clamp (0-59s) but has been seen to stall after a while; prefer a positive
+  interval unless sub-minute updates really matter.
+- **`save_cfg` clears the tag's stored content hash**, forcing a full image
+  retransfer. Don't write a config that hasn't changed — compare
+  `contentMode`, `modecfgjson` and `alias` first.
+- **`hwType`, `batteryMv` and `temperature` are garbage while a tag is
+  reassociating** after a battery pull: nonsense values persist for minutes and
+  then settle. Re-read rather than acting on them.
+- **`LQI` isn't comparable across tag generations.** 6" tags (`ver 47`) report
+  39-59 healthy; the 2.9"/2.2"/1.6" family (`ver 41`/`43`) reports 156-206. Use
+  `RSSI` for signal strength.
+- **The database lists tags that are long gone.** A row is not evidence the
+  hardware is present; check `lastseen`.
+- **When a tag won't update, suspect power first.** Marginal cells, or cells
+  not held firmly against their contacts, present as erratic check-ins and
+  transfers that queue and never complete — not as an obviously flat tag.
 - Before reflashing anything, read [docs/build-an-ap.md](docs/build-an-ap.md)
   Gotchas; the C6 can't be flashed over USB while wired to the S3.
 
