@@ -141,3 +141,17 @@ S3's spare 3V3 pin) and G. A SubGhz channel setting then appears on the AP's
 settings page. See the wiki's
 [SubGhz pages](https://github.com/OpenEPaperLink/OpenEPaperLink/wiki/Access-point-pinouts)
 for module recommendations; cheap generic CC1101 boards are often duds.
+
+**With this radio fitted, power the C6 separately.** Running all three boards
+from the S3's 3V3 pin can overload its small regulator, and the C6 then restarts
+whenever it gets busy: tags stop checking in all at once, or show
+"AP: Not found". To avoid that:
+
+1. Remove the 3V3 wire between the S3 and the C6. Keep the ground wire and all
+   the signal wires.
+2. Power the radio module from the S3's 3V3.
+3. Plug the C6 into its own USB charger through its `UART` port, and power the
+   S3 as usual. Plug both in at about the same time, and don't leave just one
+   of them powered.
+
+An AP without this radio is fine on the single 3V3 wire.
